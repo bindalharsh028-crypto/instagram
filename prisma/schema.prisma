@@ -1,0 +1,142 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                 String             @id @default(cuid())
+  name               String
+  email              String             @unique
+  passwordHash       String
+  plan               String             @default("FREE_OPEN_SOURCE")
+  metaAppId          String?
+  metaAppSecret      String?
+  webhookVerifyToken String?            @default("flowgram_verify_token_2026")
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  instagramAccounts  InstagramAccount[]
+  automations        Automation[]
+  contacts           Contact[]
+  conversations      Conversation[]
+}
+
+model InstagramAccount {
+  id             String         @id @default(cuid())
+  userId         String
+  igUserId       String
+  username       String
+  accessToken    String?
+  tokenExpiresAt DateTime?
+  accountType    String         @default("BUSINESS") // BUSINESS | CREATOR
+  isConnected    Boolean        @default(false)
+  isDemo         Boolean        @default(false)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  automations    Automation[]
+  contacts       Contact[]
+  conversations  Conversation[]
+
+  @@unique([userId, igUserId])
+  @@index([igUserId])
+}
+
+model Automation {
+  id              String           @id @default(cuid())
+  userId          String
+  igAccountId     String
+  name            String
+  triggerType     String           @default("COMMENT") // COMMENT | DM_KEYWORD | STORY_REPLY
+  triggerKeywords String           @default("[]") // JSON array of keyword strings
+  isActive        Boolean          @default(true)
+  flowData        String           @default("{\"nodes\":[],\"edges\":[]}") // JSON nodes & edges
+  executionsCount Int              @default(0)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  igAccount       InstagramAccount @relation(fields: [igAccountId], references: [id], onDelete: Cascade)
+  executionLogs   ExecutionLog[]
+
+  @@index([userId])
+  @@index([igAccountId])
+}
+
+model Contact {
+  id                String           @id @default(cuid())
+  userId            String
+  igAccountId       String
+  igScopedId        String
+  username          String
+  fullName          String?
+  tags              String           @default("[]") // JSON array of tag strings
+  lastInteractionAt DateTime         @default(now())
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  user              User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  igAccount         InstagramAccount @relation(fields: [igAccountId], references: [id], onDelete: Cascade)
+  conversations     Conversation[]
+  messages          Message[]
+  executionLogs     ExecutionLog[]
+
+  @@unique([igAccountId, igScopedId])
+  @@index([userId])
+}
+
+model Conversation {
+  id            String           @id @default(cuid())
+  userId        String
+  igAccountId   String
+  contactId     String
+  lastMessageAt DateTime         @default(now())
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  igAccount     InstagramAccount @relation(fields: [igAccountId], references: [id], onDelete: Cascade)
+  contact       Contact          @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  messages      Message[]
+
+  @@unique([igAccountId, contactId])
+  @@index([userId])
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  contactId      String
+  direction      String       // INBOUND | OUTBOUND
+  text           String
+  messageType    String       @default("TEXT") // TEXT | BUTTON_TEMPLATE | COMMENT_REPLY | STORY_REPLY
+  isSimulated    Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  contact        Contact      @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId])
+  @@index([contactId])
+}
+
+model ExecutionLog {
+  id           String     @id @default(cuid())
+  automationId String
+  contactId    String?
+  triggerEvent String     // COMMENT | DM_KEYWORD | STORY_REPLY
+  status       String     // SUCCESS | FAILED | SKIPPED
+  details      String     // JSON or text trace
+  createdAt    DateTime   @default(now())
+
+  automation   Automation @relation(fields: [automationId], references: [id], onDelete: Cascade)
+  contact      Contact?   @relation(fields: [contactId], references: [id], onDelete: SetNull)
+
+  @@index([automationId])
+  @@index([createdAt])
+}
