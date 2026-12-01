@@ -26,12 +26,29 @@ export async function GET() {
 
   return NextResponse.json({
     settings: {
-      metaAppId: user.metaAppId || "",
-      hasMetaAppSecret: Boolean(user.metaAppSecret),
+      metaAppId:
+        user.metaAppId ||
+        process.env.INSTAGRAM_APP_ID ||
+        process.env.META_APP_ID ||
+        "",
+      hasMetaAppSecret: Boolean(
+        user.metaAppSecret ||
+          process.env.INSTAGRAM_APP_SECRET ||
+          process.env.META_APP_SECRET
+      ),
       webhookVerifyToken:
         user.webhookVerifyToken ||
+        process.env.WEBHOOK_VERIFY_TOKEN ||
         process.env.META_WEBHOOK_VERIFY_TOKEN ||
         "flowgram_verify_token_2026",
+      oauthReady: Boolean(
+        (user.metaAppId ||
+          process.env.INSTAGRAM_APP_ID ||
+          process.env.META_APP_ID) &&
+          (user.metaAppSecret ||
+            process.env.INSTAGRAM_APP_SECRET ||
+            process.env.META_APP_SECRET)
+      ),
     },
     accounts,
   });

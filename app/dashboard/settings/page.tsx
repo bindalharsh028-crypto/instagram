@@ -63,13 +63,7 @@ export default function SettingsPage() {
 
   const webhookUrl = `${origin}/api/webhooks/instagram`;
   const oauthRedirectUri = `${origin}/api/meta/oauth/callback`;
-  const oauthAuthorizeUrl = metaAppId
-    ? `https://www.instagram.com/oauth/authorize?enable_fb_login=0&force_authentication=1&client_id=${encodeURIComponent(
-        metaAppId
-      )}&redirect_uri=${encodeURIComponent(
-        oauthRedirectUri
-      )}&response_type=code&scope=instagram_business_basic,instagram_business_manage_messages,instagram_business_manage_comments`
-    : "";
+  const oauthLoginUrl = "/api/meta/oauth/login";
 
   async function saveMetaConfig(e: React.FormEvent) {
     e.preventDefault();
@@ -278,9 +272,9 @@ export default function SettingsPage() {
               2. Connect Instagram Professional Account
             </h2>
 
-            {oauthAuthorizeUrl ? (
+            {metaAppId ? (
               <a
-                href={oauthAuthorizeUrl}
+                href={oauthLoginUrl}
                 className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-pink-600 to-violet-600 hover:from-pink-500 hover:to-violet-500 text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-sm mb-4"
               >
                 <Instagram className="w-4 h-4" />
@@ -289,9 +283,9 @@ export default function SettingsPage() {
               </a>
             ) : (
               <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-3 mb-4">
-                Save your <strong>META_APP_ID</strong> on the left to enable
-                one-click Instagram OAuth, or paste a Long-Lived Access Token
-                below.
+                Set <strong>INSTAGRAM_APP_ID</strong> in your environment or
+                save it on the left to enable one-click Instagram OAuth, or
+                paste a Long-Lived Access Token below.
               </p>
             )}
 

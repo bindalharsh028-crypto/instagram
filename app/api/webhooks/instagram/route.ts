@@ -20,7 +20,8 @@ export async function GET(req: Request) {
     );
   }
 
-  const envToken = process.env.META_WEBHOOK_VERIFY_TOKEN;
+  const envToken =
+    process.env.WEBHOOK_VERIFY_TOKEN || process.env.META_WEBHOOK_VERIFY_TOKEN;
   let isValid = Boolean(envToken && token === envToken);
 
   if (!isValid) {
@@ -89,8 +90,9 @@ export async function POST(req: Request) {
     .map((e) => e.id)
     .filter((id): id is string => Boolean(id));
 
-  // Resolve App Secret from matching account owner or environment variable
-  let appSecret = process.env.META_APP_SECRET || "";
+  // Resolve App Secret from environment or matching account owner
+  let appSecret =
+    process.env.INSTAGRAM_APP_SECRET || process.env.META_APP_SECRET || "";
   if (!appSecret && entryIds.length > 0) {
     const account = await prisma.instagramAccount.findFirst({
       where: { igUserId: { in: entryIds } },
@@ -155,12 +157,17 @@ export async function POST(req: Request) {
     }
   }
 
-  // Dispatch async flow execution without blocking Meta's 200 OK timeout
+  // Execute matched automation flows and persist contacts, messages, and logs
+  let executedCount = 0;
   if (events.length > 0) {
-    void Promise.allSettled(
+    const results = await Promise.allSettled(
       events.map((evt) => executeAutomationEvent(evt))
-    ).catch((err) => console.error("Async webhook execution error:", err));
+    );
+    executedCount = results.filter((r) => r.status === "fulfilled").length;
   }
 
-  return NextResponse.json({ received: true, queued: events.length }, { status: 200 });
+  return NextResponse.json(
+    { received: true, queued: events.length, executed: executedCount },
+    { status: 200 }
+  );
 }

@@ -27,8 +27,16 @@ export async function GET(req: Request) {
     );
   }
 
-  const clientId = user.metaAppId || process.env.META_APP_ID || "";
-  const clientSecret = user.metaAppSecret || process.env.META_APP_SECRET || "";
+  const clientId =
+    user.metaAppId ||
+    process.env.INSTAGRAM_APP_ID ||
+    process.env.META_APP_ID ||
+    "";
+  const clientSecret =
+    user.metaAppSecret ||
+    process.env.INSTAGRAM_APP_SECRET ||
+    process.env.META_APP_SECRET ||
+    "";
   const redirectUri = `${appBaseUrl}/api/meta/oauth/callback`;
 
   if (!clientId || !clientSecret) {

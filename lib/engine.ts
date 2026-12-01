@@ -339,10 +339,14 @@ export async function executeAutomationEvent(
         // Only call Meta Graph API for real, non-simulated, non-demo accounts
         if (!input.isSimulated && !igAccount.isDemo && igAccount.accessToken) {
           if (isFirstReplyForComment && input.commentId) {
+            const replyText =
+              buttonLabel && buttonUrl
+                ? `${finalText}\n\n${buttonLabel}: ${buttonUrl}`
+                : finalText;
             const res = await sendInstagramPrivateReply({
               accessToken: igAccount.accessToken,
               commentId: input.commentId,
-              text: finalText,
+              text: replyText,
             });
             deliveredViaMetaApi = res.ok;
             metaError = res.error;
